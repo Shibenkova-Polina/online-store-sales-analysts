@@ -1,0 +1,68 @@
+@startuml
+!include <c4/C4_Container>
+
+Person(admin, "Администратор", "Управляет системой аналитики продаж")
+Person(user, "Пользователь", "Использует систему аналитики продаж для работы")
+
+System_Boundary(c1, "Система аналитики продаж") {
+    Container(reportGenerator, "Генератор отчетов", "Python, Pandas", "Создает отчеты на основе обработанных данных")
+    Container(customerAnalysis, "Сервис анализа клиентов", "Python", "Выбирает, обрабатывает и анализирует информацию о клиентах")
+    Container(salesAnalysis, "Сервис анализа продаж", "Python", "Выбирает, обрабатывает и анализирует информацию о продажах")
+    Container(conversionAnalysis, "Сервис анализа конверсии", "Python", "Выбирает, обрабатывает и анализирует информацию о конверсии пользователей на разных этапах продажной цепочки")
+    Container(salesProc, "Сервис обработки поступающих данных о продажах", "Python", "Выбирает и обрабатывает данные о продажах")
+    Container(customerProc, "Сервис обработки поступающих данных о клиентах", "Python", "Выбирает и обрабатывает данные о клиентах")
+    SystemQueue(queue, "Очередь сообщений RabbitMQ", "Обеспечивает асинхронную обработку агрегированных данных")
+    ContainerDb(databaseData, "База данных продаж", "PostgreSQL", "Хранит агрегированные данные")
+    ContainerDb(databaseReports, "База данных отчетов", "MongoDB", "Хранит отчеты")
+    ContainerDb(databaseCustomers, "База данных клиентов", "PostgreSQL", "Хранит данные о клиентах")
+    ContainerDb(databaseUsers, "База данных пользователей", "PostgreSQL", "Хранит данные о пользователях")
+    Container(notificationService, "Сервис уведомлений", "Python, FastAPI", "Отправляет уведомления")
+    Container(authorizationService, "Сервис авторизации", "Node.js, JWT", "Управляет доступом к системе, производит авторизацию и аутентификацию пользователей")
+    Container(webApp, "Веб-приложение", "JavaScript, React, Redux", "Веб-интерфейс приложения анализа продаж онлайн-магазина")
+    Container(mobileApp, "Мобильное приложение", "React Native", "Мобильная версия приложения анализа продаж онлайн-магазина")
+    Container(balancerApp, "Балансировщик нагрузки", "NginX", "Производит балансировку нагрузки")
+
+    Rel(user, webApp, "Использует", "HTTPS, JSON")
+    Rel(user, mobileApp, "Использует", "HTTPS, JSON")
+    Rel(admin, webApp, "Использует", "HTTPS, JSON")
+    Rel(balancerApp, authorizationService, "Запрашивает авторизацию", "HTTPS, JSON")
+    Rel(authorizationService, databaseUsers, "Запись и получение данных о клиентах", "psycopg2")
+    Rel(webApp, balancerApp, "Перенаправляет запросы", "HTTPS")
+    Rel(mobileApp, balancerApp, "Перенаправляет запросы", "HTTPS")
+
+    Rel(queue, salesProc, "Перенаправляет данные", "AMQP")
+    Rel(queue, customerProc, "Перенаправляет данные", "AMQP")
+    Rel(salesProc, databaseData, "Сохранение данных о продажах", "psycopg2")
+    Rel(customerProc, databaseCustomers, "Сохранение данных о клиентах", "psycopg2")
+    Rel(balancerApp, reportGenerator, "Перенаправляет данные", "HTTPS")
+    Rel(reportGenerator, databaseReports, "Сохранение и выборка отчетов", "PyMongo")
+    Rel(reportGenerator, salesAnalysis, "Получение данных")
+    Rel(reportGenerator, conversionAnalysis, "Получение данных")
+    Rel(reportGenerator, customerAnalysis, "Получение данных")
+
+    Rel(balancerApp, salesAnalysis, "Передает запросы", "HTTPS")
+    Rel(balancerApp, conversionAnalysis, "Передает запросы", "HTTPS")
+    Rel(balancerApp, customerAnalysis, "Передает запросы", "HTTPS")
+
+    Rel(conversionAnalysis, databaseCustomers, "Выбока и сохранение данных о клиентах", "psycopg2")
+    Rel(customerAnalysis, databaseCustomers, "Выбока и сохранение данных о клиентах", "psycopg2")
+    Rel(conversionAnalysis, databaseData, "Выбока и сохранение данных о продажах", "psycopg2")
+    Rel(salesAnalysis, databaseData, "Выбока и сохранение данных о продажах", "psycopg2")
+
+    Rel(conversionAnalysis, authorizationService, "Проверка доступа, прав")
+    Rel(customerAnalysis, authorizationService, "Проверка доступа, прав")
+    Rel(salesAnalysis, authorizationService, "Проверка доступа, прав")
+
+        Rel(salesAnalysis, notificationService, "Передает отклоняющиеся данные для отправки уведомлений")
+}
+
+System_Ext(onlineShop, "Онлайн-магазин", "Система заказов онлайн-магазина")
+Rel(onlineShop, queue, "Отправка данных о продажах", "HTTPS, JSON")
+
+System_Ext(crm, "Система CRM", "Система управления взаимоотношениями с клиентами")
+Rel(crm, queue, "Отправка данных о клиентах", "HTTPS")
+
+System_Ext(marketingPlatform, "Платформа маркетинга", "Платформа email-маркетинга")
+Rel(marketingPlatform, queue, "Отправка данных о продажах", "HTTPS")
+
+@enduml

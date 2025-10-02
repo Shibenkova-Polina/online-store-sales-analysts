@@ -1,0 +1,48 @@
+@startuml
+!include <c4/C4_Container>
+
+Person(customer, "Клиент", "Покупает товары в онлайн-магазине")
+Person(user, "Пользователь", "Использует данные аналитики для управления онлайн-магазином")
+Person(admin, "Администратор", "Управляет системой аналитики продаж")
+
+    Container(main_system, "Система аналитики продаж", "Программная система", "Предоставляет доступ к данным по аналитике продаж онлайн-магазина")
+    Container(sales_analysis, "Сервис анализа продаж", "Программная система", "Предоставляет информацию о продажах по отдельным товарам")
+    Container(customer_analysis, "Сервис анализа клиентов", "Программная система", "Предоставляет информацию о клиентах и их действиях")
+    Container(conversion_analysis, "Сервис анализа конверсии", "Программная система", "Предоставляет информацию о конверсии пользователей на разных этапах продажной цепочки")
+    ContainerDb(data_storage, "Хранилище данных продаж", "", "Хранит агрегированные данные о продажах")
+    ContainerDb(report_storage, "Хранилище отчетов", "", "Хранит отчеты о продажах")
+    ContainerDb(users_storage, "Хранилище данных клиентов", "", "Хранит агрегированные данные о клиентах")
+    ContainerDb(db_users, "Хранилище данных клиентов", "", "Хранит данные о пользователях")
+    Container(report_generator, "Генератор отчетов", "Программная система", "Создает отчеты на основе обработанных данных")
+    Container(notification_service, "Служба уведомлений", "Программная система", "Отправляет уведомления (email, SMS)")
+    Container(auth_service, "Сервис авторизации", "Программная система", "Производит авторизацию и аутентификацию пользователей")
+    Container(dashboard, "Приложение", "Программная система", "Предоставляет интерфейс для просмотра данных")
+
+    Rel(user, dashboard, "Запрашивает данные и отчеты для анализа продаж")
+    Rel(admin, dashboard, "Управляет системой")
+    Rel(main_system, auth_service, "Аутентификация")
+    Rel(auth_service, db_users, "Запрашивает данные")
+    Rel(main_system, sales_analysis, "Запрашивает данные")
+    Rel(main_system, customer_analysis, "Запрашивает данные")
+    Rel(main_system, report_generator, "Запрашивает данные")
+    Rel(main_system, conversion_analysis, "Запрашивает данные")
+    Rel(sales_analysis, data_storage, "Записывает и запрашивает данные")
+    Rel(conversion_analysis, data_storage, "Записывает и запрашивает данные")
+    Rel(conversion_analysis, users_storage, "Записывает и запрашивает данные")
+    Rel(customer_analysis, users_storage, "Записывает и запрашивает данные")
+    Rel(report_generator, report_storage, "Записывает и читает данные")
+    Rel(report_generator, data_storage, "Читает данные")
+    Rel(main_system, notification_service, "Отправляет уведомления")
+    Rel(dashboard, main_system, "Запрашивает данные")
+
+System_Ext(online_shop, "Онлайн-магазин", "Система заказов онлайн-магазина", "Отправляет данные о продажах")
+System_Ext(crm_system, "Система CRM", "Система управления взаимоотношениями с клиентами", "Отправляет данные о клиентах")
+System_Ext(marketing_platform, "Платформа маркетинга", "Система email-маркетинга", "Отправляет данные о маркетинговых кампаниях")
+
+Rel(customer, online_shop, "Покупает товар")
+Rel(online_shop, main_system, "Отправляет данные о продажах")
+Rel(crm_system, main_system, "Отправляет данные о клиентах")
+Rel(marketing_platform, main_system, "Отправляет данные о маркетинговых кампаниях")
+
+
+@enduml

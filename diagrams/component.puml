@@ -1,0 +1,25 @@
+@startuml
+!include <C4/C4_Context>
+!include <C4/C4_Component>
+!include <C4/C4_Container>
+
+System_Ext(analyticsEngine, "Сервис обработки данных", "Собирает, обрабатывает и перенаправляет данные о продажах", "Python, Spark")
+
+System_Boundary(c1, "Система очереди сообщений данных о продажах") {
+  Container(rabbitmq, "Очередь сообщений", "RabbitMQ",  "Обеспечивает асинхронную обработку данных") {
+    Component(orderQueue, "orders", "Хранит информацию о заказах")
+    Component(productQueue, "products", "Хранит информацию о продуктах")
+  }
+  ContainerDb(postgresProducts, "База данных товаров", "PostgreSQL",  "Хранит аналитические данные о товарах магазина")
+  ContainerDb(postgresOrders, "База данных заказов", "PostgreSQL", "Хранит аналитические данные о заказах магазина")
+  Component(pythonProducts, "Обработка данных о заказах", "Python", "Использует библиотеку pika для взаимодействия с RabbitMQ")
+  Component(pythonOrders, "Обработка данных о товарах", "Python", "Использует библиотеку pika для взаимодействия с RabbitMQ")
+}
+
+Rel(analyticsEngine, rabbitmq, "Отправляет сообщения", "AMQP")
+Rel(orderQueue, pythonOrders, "Передает данные о заказах", "AMQP")
+Rel(productQueue, pythonProducts, "Передает данные о продуктах", "AMQP")
+Rel(pythonProducts, postgresProducts, "Загружает данные", "psycopg2")
+Rel(pythonOrders, postgresOrders, "Загружает данные", "psycopg2")
+
+@enduml
